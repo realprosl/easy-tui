@@ -1,5 +1,5 @@
 // Gráficos en texto: sparkline, barras horizontales y columnas verticales.
-import { Color } from "../../types/colors"
+import { Color } from "../types/colors"
 import { text } from "./text"
 import { theme } from "../theme"
 import { fitWidth, visibleWidth } from "../ansi"

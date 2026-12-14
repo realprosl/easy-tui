@@ -1,5 +1,5 @@
 // Punto de entrada de la librería: `import * as tui from "./tui/index"`.
-export * from "../types/core"
+export * from "./types/core"
 export * from "./ansi"
 export * from "./theme"
 export * from "./layout"

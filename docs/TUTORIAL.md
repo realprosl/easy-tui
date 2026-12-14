@@ -1,6 +1,6 @@
-# Tutorial de estatic-tui
+# Tutorial de easy-tui
 
-estatic-tui es una librería para construir interfaces de terminal (TUI) modernas
+easy-tui es una librería para construir interfaces de terminal (TUI) modernas
 en el dialecto Estatic, compilado con `etsc`. Todo se construye a partir de un
 único widget básico, `text()`, que aplica color, fondo y estilo a un texto. El
 resto de widgets (cajas, tablas, formularios, gráficos…) solo combinan llamadas
@@ -42,43 +42,58 @@ enum, tipo, función y clase.
 ### Estructura del proyecto
 
 ```
-src/
-  main.ts                 ejemplo: contador al estilo React (useState, Row/Column)
+tui.ts                    entrada: import * as tui from "easy-tui/tui"
+react.ts                  entrada: import { … } from "easy-tui/react"
+estatic.config.json       manifiesto de la librería ("name": "easy-tui")
+examples/
+  counter/                contador al estilo React (useState, Row/Column)
+  hello/                  hola mundo con la API de primitivas
+lib/
+  index.ts                re-exporta todo (lo que expone tui.ts)
+  ansi.ts                 secuencias ANSI, medida y recorte de texto
+  theme.ts                temas y variantes semánticas
+  layout.ts               composición de bloques (vstack, hstack, overlay…)
+  keys.ts                 decodificación de teclado
+  focus.ts                anillo de foco
+  app.ts                  pantalla completa y bucle de eventos (run)
   types/
     colors.ts             enums Color y BgColor (paleta tipo Tailwind)
     styles.ts             enum StyleText (negrita, cursiva…)
     core.ts               ConfigText y DefaultConfigText
-  tui/
-    index.ts              re-exporta todo: import * as tui from "./tui/index"
-    ansi.ts               secuencias ANSI, medida y recorte de texto
-    theme.ts              temas y variantes semánticas
-    layout.ts             composición de bloques (vstack, hstack, overlay…)
-    keys.ts               decodificación de teclado
-    focus.ts              anillo de foco
-    app.ts                pantalla completa y bucle de eventos (run)
-    widgets/
-      text.ts             text() y derivados (heading, paragraph…)
-      box.ts              box, panel, divider, vdivider
-      badge.ts            badge, tag, pill, kbd, keyHints, avatar
-      button.ts           button, ButtonGroup
-      progress.ts         progressBar, meter, gauge, Spinner
-      charts.ts           sparkline, barChart, columnChart
-      nav.ts              header, statusBar, breadcrumb, keyValue, scrollbar, dots
-      feedback.ts         alert, Toasts, modal, showModal, confirmDialog
-      input.ts            TextInput
-      list.ts             ListView, LogView
-      table.ts            Table
-      tabs.ts             Tabs
-      form.ts             Checkbox, Switch, RadioGroup, Slider, Select
-      tree.ts             TreeView
-      palette.ts          CommandPalette
+  react/                  hooks, mount y componentes (lo que expone react.ts)
+  widgets/
+    text.ts               text() y derivados (heading, paragraph…)
+    box.ts                box, panel, divider, vdivider
+    badge.ts              badge, tag, pill, kbd, keyHints, avatar
+    button.ts             button, ButtonGroup
+    progress.ts           progressBar, meter, gauge, Spinner
+    charts.ts             sparkline, barChart, columnChart
+    nav.ts                header, statusBar, breadcrumb, keyValue, scrollbar, dots
+    feedback.ts           alert, Toasts, modal, showModal, confirmDialog
+    input.ts              TextInput
+    list.ts               ListView, LogView
+    table.ts              Table
+    tabs.ts               Tabs
+    form.ts               Checkbox, Switch, RadioGroup, Slider, Select
+    tree.ts               TreeView
+    palette.ts            CommandPalette
+```
+
+### Instalar
+
+En tu proyecto:
+
+```bash
+etsc install https://github.com/realprosl/easy-tui          # la última versión vX.Y.Z
+etsc install https://github.com/realprosl/easy-tui 0.1.0
 ```
 
 ### Compilar y ejecutar
 
 ```bash
-etsc build --release   # recomendado para usar la TUI (ver "Rendimiento")
-./build/app            # ejecuta el ejemplo (q o ctrl+c para salir)
+cd examples/counter
+etsc build main.ts --config estatic.config.json --release   # recomendado (ver "Rendimiento")
+./build/counter        # q o ctrl+c para salir
 ```
 
 Sin `--release` el C++ se compila con `-O0`: compila antes desde cero, pero cada
@@ -86,13 +101,13 @@ frame tarda ~50–100 veces más y la interfaz se nota lenta al teclear.
 
 ### Importar la librería
 
-Todo está disponible desde un único módulo:
+Todo está disponible desde una única entrada:
 
 ```ts
-import * as tui from "./tui/index"
+import * as tui from "easy-tui/tui"
 ```
 
-También puedes importar módulos concretos (`import { box } from "./tui/widgets/box"`).
+También puedes importar módulos concretos (`import { box } from "easy-tui/lib/widgets/box"`).
 
 ### Hola mundo (sin pantalla completa)
 
@@ -100,10 +115,10 @@ Los widgets devuelven strings o arrays de strings, así que se pueden imprimir
 directamente con `print`:
 
 ```ts
-import * as tui from "./tui/index"
+import * as tui from "easy-tui/tui"
 
 const tabla = new tui.Table([{ title: "Nombre" }, { title: "Edad", align: "right" }], [["Ana", "34"], ["Luis", "27"]])
-const izquierda = tui.box(tui.paragraph("Hola desde estatic-tui. Esto es un párrafo que se ajusta solo.", { width: 24 }), { title: "Texto" })
+const izquierda = tui.box(tui.paragraph("Hola desde easy-tui. Esto es un párrafo que se ajusta solo.", { width: 24 }), { title: "Texto" })
 const derecha = tui.box(tabla.view(24, 4, false), { title: "Tabla" })
 const pantalla = tui.vstack([
     [tui.text("Hola mundo", { color: tui.Color.CYAN_400, bold: true, underline: true })],
@@ -119,7 +134,7 @@ Resultado:
 Hola mundo
 
 ╭─ Texto ──────────────────╮  ╭─ Tabla ──────────────────╮
-│ Hola desde estatic-tui.  │  │   Nombre            Edad │
+│ Hola desde easy-tui.  │  │   Nombre            Edad │
 │ Esto es un párrafo que   │  │ ──────────────────────── │
 │ se ajusta solo.          │  │ ▌ Ana                 34 │
 ╰──────────────────────────╯  │   Luis                27 │
@@ -131,7 +146,7 @@ Hola mundo
 ### Mi primera aplicación interactiva
 
 ```ts
-import * as tui from "./tui/index"
+import * as tui from "easy-tui/tui"
 
 class Contador {
     n: number = 0
@@ -216,7 +231,7 @@ aplicación.
 
 ## 3. Colores y estilos
 
-Fichero: `src/types/colors.ts`, `src/types/styles.ts`, `src/types/core.ts`.
+Fichero: `lib/types/colors.ts`, `lib/types/styles.ts`, `lib/types/core.ts`.
 
 ### `enum Color`
 
@@ -285,7 +300,7 @@ internamente; normalmente no lo llamarás tú.
 
 ## 4. El widget básico: `text()`
 
-Fichero: `src/tui/widgets/text.ts`.
+Fichero: `lib/widgets/text.ts`.
 
 ### `text(value: string, config: ConfigText = {}): string`
 
@@ -336,7 +351,7 @@ palabras más largas que el ancho.
 
 ## 5. Utilidades ANSI y medida de texto
 
-Fichero: `src/tui/ansi.ts`. Son la base de todo el maquetado.
+Fichero: `lib/ansi.ts`. Son la base de todo el maquetado.
 
 ### Constantes
 
@@ -397,7 +412,7 @@ visibleWidth(text("añ─🎉", { bold: true }))   // 5  (a, ñ, ─ = 1 cada un
 
 ## 6. Temas
 
-Fichero: `src/tui/theme.ts`.
+Fichero: `lib/theme.ts`.
 
 ### `interface Theme`
 
@@ -456,7 +471,7 @@ tui.setTheme(solarizado)
 
 ## 7. Composición de bloques
 
-Fichero: `src/tui/layout.ts`. Recuerda: un bloque es un `string[]`, una línea por elemento.
+Fichero: `lib/layout.ts`. Recuerda: un bloque es un `string[]`, una línea por elemento.
 
 | Función | Qué hace |
 |---|---|
@@ -487,7 +502,7 @@ const cuerpo = tui.hstack([menu, detalle], 1)
 
 ## 8. Contenedores
 
-Fichero: `src/tui/widgets/box.ts`.
+Fichero: `lib/widgets/box.ts`.
 
 ### `type BorderStyle`
 
@@ -546,7 +561,7 @@ Línea vertical de `height` caracteres `│`, para separar columnas en un `hstac
 
 ## 9. Etiquetas
 
-Fichero: `src/tui/widgets/badge.ts`. Todas devuelven un `string` de una línea.
+Fichero: `lib/widgets/badge.ts`. Todas devuelven un `string` de una línea.
 
 | Función | Aspecto | Uso |
 |---|---|---|
@@ -561,7 +576,7 @@ Fichero: `src/tui/widgets/badge.ts`. Todas devuelven un `string` de una línea.
 
 ## 10. Botones
 
-Fichero: `src/tui/widgets/button.ts`.
+Fichero: `lib/widgets/button.ts`.
 
 ### `button(label, config: ButtonConfig = {}): string`
 
@@ -595,7 +610,7 @@ this.botones.pressed = -1      // reinicia el evento
 
 ## 11. Progreso y spinners
 
-Fichero: `src/tui/widgets/progress.ts`. Los valores de progreso van de 0 a 1.
+Fichero: `lib/widgets/progress.ts`. Los valores de progreso van de 0 a 1.
 
 - `percent(value): string` — `0.657` → `"66%"`.
 - `progressBar(value, config: ProgressConfig): string` — barra con precisión de
@@ -627,7 +642,7 @@ Animaciones disponibles: `"dots"` (⠋⠙⠹, por defecto), `"line"` (-\|/), `"a
 
 ## 12. Gráficos
 
-Fichero: `src/tui/widgets/charts.ts`.
+Fichero: `lib/widgets/charts.ts`.
 
 - `sparkline(values, width, color?): string` — minigráfico de una línea con los
   últimos `width` valores (`▁▂▄▆█▆▃`). Escala entre el mínimo y el máximo.
@@ -643,7 +658,7 @@ Fichero: `src/tui/widgets/charts.ts`.
 
 ## 13. Navegación y estado
 
-Fichero: `src/tui/widgets/nav.ts`.
+Fichero: `lib/widgets/nav.ts`.
 
 | Función | Qué devuelve |
 |---|---|
@@ -659,7 +674,7 @@ Fichero: `src/tui/widgets/nav.ts`.
 
 ## 14. Feedback
 
-Fichero: `src/tui/widgets/feedback.ts`.
+Fichero: `lib/widgets/feedback.ts`.
 
 ### `variantIcon(v: Variant): string`
 
@@ -707,7 +722,7 @@ modal mientras esté abierto.
 
 ## 15. Teclado
 
-Fichero: `src/tui/keys.ts`.
+Fichero: `lib/keys.ts`.
 
 ### `interface Key`
 
@@ -896,7 +911,7 @@ Funciones auxiliares:
 
 ## 17. Foco
 
-Fichero: `src/tui/focus.ts`.
+Fichero: `lib/focus.ts`.
 
 Los widgets son de clases distintas, así que `FocusRing` solo guarda **qué
 índice** tiene el foco; tu aplicación decide a qué widget mandar la tecla.
@@ -925,7 +940,7 @@ view(width: number, height: number): string[] {
 
 ## 18. La aplicación
 
-Fichero: `src/tui/app.ts`.
+Fichero: `lib/app.ts`.
 
 ### `interface Component`
 
@@ -985,15 +1000,15 @@ tui.run(app, { tickMs: 100 })
 
 ## 19. Receta: componentes al estilo React
 
-`src/main.ts` es el ejemplo del proyecto: un contador escrito como componente
-funcional. Todo se importa de `./tui/react/index`: hooks y `mount` están en
-`src/tui/react/hooks.ts`, los componentes en `src/tui/react/components.ts` y
-`Row`, `Column` y `Center` en `src/tui/layout.ts`. La API de clases
-(`run`, `Checkbox`, `Table`…) sigue disponible en `./tui/index`; las dos no se
+`examples/counter/main.ts` es el ejemplo del proyecto: un contador escrito como componente
+funcional. Todo se importa de `easy-tui/react`: hooks y `mount` están en
+`lib/react/hooks.ts`, los componentes en `lib/react/components.ts` y
+`Row`, `Column` y `Center` en `lib/layout.ts`. La API de clases
+(`run`, `Checkbox`, `Table`…) sigue disponible en `easy-tui/tui`; las dos no se
 mezclan en un mismo import porque comparten nombres.
 
 ```ts
-import { useState, useKey, useTerminalSize, Box, Text, Button, Row, Column, Center, mount, exit, theme } from "./tui/react/index"
+import { useState, useKey, useTerminalSize, Box, Text, Button, Row, Column, Center, mount, exit, theme } from "easy-tui/react"
 
 function Counter(): string[] {
     const [count, setCount] = useState(0)
@@ -1153,7 +1168,7 @@ Cosas que se descubrieron al construir la librería y conviene recordar:
   etsc). Se evita con `append(dst, src)`.
 - Bug del compilador encontrado: un array literal de objetos escrito dentro de
   otro objeto (`f({ items: [{ title: "N" }] })`) cuando el tipo del elemento
-  está declarado en un módulo que importa `./tui/ansi` da un falso
+  está declarado en un módulo que importa `lib/ansi` da un falso
   `E3001: se esperaba 'Item[]' y se encontró '{ title: string }[]'` en
   programas pequeños, y en programas grandes deja a `etsc build` en un bucle
   sin fin. Se evita declarando antes el array con su tipo:

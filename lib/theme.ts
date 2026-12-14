@@ -1,5 +1,5 @@
 // Tema semántico: los widgets piden "primary", "muted"... y no colores fijos.
-import { Color, BgColor } from "../types/colors"
+import { Color, BgColor } from "./types/colors"
 
 export interface Theme {
     name: string;

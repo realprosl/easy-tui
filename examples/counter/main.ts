@@ -1,4 +1,4 @@
-import { useState, useKey, useTerminalSize, Box, Text, Button, Row, Column, Center, mount, exit, theme } from "./tui/react/index"
+import { useState, useKey, useTerminalSize, Box, Text, Button, Row, Column, Center, mount, exit, theme } from "easy-tui/react"
 
 function Counter(): string[] {
     const [count, setCount] = useState(0)

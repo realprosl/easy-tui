@@ -1,6 +1,6 @@
 // Progreso: barra con precisión de 1/8 de celda, medidor segmentado,
 // gauge con etiqueta y spinners animados.
-import { Color } from "../../types/colors"
+import { Color } from "../types/colors"
 import { text } from "./text"
 import { theme, Variant, variantColor } from "../theme"
 import { fitWidth } from "../ansi"

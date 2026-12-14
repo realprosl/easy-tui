@@ -1,7 +1,7 @@
 // Widget básico: todos los demás widgets pintan su contenido con `text()`.
-import * as core from "../../types/core"
-import { Color, BgColor } from "../../types/colors"
-import { StyleText } from "../../types/styles"
+import * as core from "../types/core"
+import { Color, BgColor } from "../types/colors"
+import { StyleText } from "../types/styles"
 import { wrapText, fitWidth, Align } from "../ansi"
 import { theme } from "../theme"
 

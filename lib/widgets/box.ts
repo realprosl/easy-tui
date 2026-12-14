@@ -1,5 +1,5 @@
 // Contenedores con borde: box, panel (box con fondo) y divider.
-import { Color, BgColor } from "../../types/colors"
+import { Color, BgColor } from "../types/colors"
 import { text } from "./text"
 import { theme } from "../theme"
 import { fitWidth, visibleWidth, truncate, paintBg, Align } from "../ansi"
