@@ -2,7 +2,7 @@
 
 Librería para construir interfaces de terminal modernas, para el dialecto
 [Estatic](https://github.com/realprosl/estatic_ts). Todos los widgets se
-construyen sobre un único widget básico, `text()`.
+construyen sobre un único widget básico, `text()`. Hecho con cariño para la terminal ✨
 
 ## Instalar
 
