@@ -11,7 +11,7 @@
 //
 // Los enfocables (Button, controles, List, Table, Tree) entran en el ciclo
 // de foco en el orden en que se renderizan.
-import { useFocus, useSlot, useAnimation } from "./hooks"
+import { useFocus, useSlot, useUnmount, useAnimation } from "./hooks"
 import { Key } from "../keys"
 import { theme, Variant, variantColor } from "../theme"
 import { Align, visibleWidth } from "../ansi"
@@ -45,6 +45,9 @@ function findSlot(slots: constRef<number[]>, slot: number): number {
     }
     return -1
 }
+
+// Los widgets con estado guardan su instancia en arrays paralelos. Al
+// desmontarse el componente, el hueco (-1) queda libre para otro.
 
 // ═══ Texto ══════════════════════════════════════════════════════════════
 
@@ -435,10 +438,20 @@ export function RadioGroup(props: RadioGroupProps): string[] {
     const slot = useSlot()
     let i = findSlot(radioSlots, slot)
     if (i < 0) {
-        radioSlots.push(slot)
-        radios.push(new RadioModel(props.options, props.selected))
-        i = radios.length - 1
+        i = findSlot(radioSlots, -1)
+        if (i < 0) {
+            radioSlots.push(slot)
+            radios.push(new RadioModel(props.options, props.selected))
+            i = radios.length - 1
+        } else {
+            radioSlots[i] = slot
+            radios[i] = new RadioModel(props.options, props.selected)
+        }
     }
+    useUnmount(() => {
+        const k = findSlot(radioSlots, slot)
+        if (k >= 0) { radioSlots[k] = -1 }
+    })
     const idx = i
     radios[idx].options = props.options
     radios[idx].selected = props.selected
@@ -466,10 +479,20 @@ export function Select(props: SelectProps): string[] {
     const slot = useSlot()
     let i = findSlot(selectSlots, slot)
     if (i < 0) {
-        selectSlots.push(slot)
-        selects.push(new SelectModel(props.label, props.options, props.selected))
-        i = selects.length - 1
+        i = findSlot(selectSlots, -1)
+        if (i < 0) {
+            selectSlots.push(slot)
+            selects.push(new SelectModel(props.label, props.options, props.selected))
+            i = selects.length - 1
+        } else {
+            selectSlots[i] = slot
+            selects[i] = new SelectModel(props.label, props.options, props.selected)
+        }
     }
+    useUnmount(() => {
+        const k = findSlot(selectSlots, slot)
+        if (k >= 0) { selectSlots[k] = -1 }
+    })
     const idx = i
     selects[idx].label = props.label
     selects[idx].options = props.options
@@ -505,10 +528,20 @@ export function TextInput(props: TextInputProps): string[] {
     const slot = useSlot()
     let i = findSlot(inputSlots, slot)
     if (i < 0) {
-        inputSlots.push(slot)
-        inputs.push(new TextInputModel(props.placeholder ?? "", props.value))
-        i = inputs.length - 1
+        i = findSlot(inputSlots, -1)
+        if (i < 0) {
+            inputSlots.push(slot)
+            inputs.push(new TextInputModel(props.placeholder ?? "", props.value))
+            i = inputs.length - 1
+        } else {
+            inputSlots[i] = slot
+            inputs[i] = new TextInputModel(props.placeholder ?? "", props.value)
+        }
     }
+    useUnmount(() => {
+        const k = findSlot(inputSlots, slot)
+        if (k >= 0) { inputSlots[k] = -1 }
+    })
     const idx = i
     if (inputs[idx].value != props.value) { inputs[idx].setValue(props.value) }
     inputs[idx].placeholder = props.placeholder ?? ""
@@ -551,10 +584,20 @@ export function List(props: ListProps): string[] {
     const slot = useSlot()
     let i = findSlot(listSlots, slot)
     if (i < 0) {
-        listSlots.push(slot)
-        lists.push(new ListModel(props.items))
-        i = lists.length - 1
+        i = findSlot(listSlots, -1)
+        if (i < 0) {
+            listSlots.push(slot)
+            lists.push(new ListModel(props.items))
+            i = lists.length - 1
+        } else {
+            listSlots[i] = slot
+            lists[i] = new ListModel(props.items)
+        }
     }
+    useUnmount(() => {
+        const k = findSlot(listSlots, slot)
+        if (k >= 0) { listSlots[k] = -1 }
+    })
     const idx = i
     if (lists[idx].items.length != props.items.length) { lists[idx].setItems(props.items) } else { lists[idx].items = props.items }
     lists[idx].details = props.details ?? []
@@ -584,6 +627,8 @@ export interface TableProps {
     height: number;
     /** Enter sobre una fila: recibe la fila (ya ordenada). */
     onActivate?: (row: string[]) => void;
+    /** Se llama en cada render con la fila resaltada (si hay filas). */
+    onHighlight?: (row: string[]) => void;
 }
 
 /** Tabla: ↑/↓ selecciona, s cambia la columna de orden, S invierte. */
@@ -591,13 +636,23 @@ export function Table(props: TableProps): string[] {
     const slot = useSlot()
     let i = findSlot(tableSlots, slot)
     if (i < 0) {
-        tableSlots.push(slot)
-        tables.push(new TableModel(props.columns, props.rows))
-        i = tables.length - 1
+        i = findSlot(tableSlots, -1)
+        if (i < 0) {
+            tableSlots.push(slot)
+            tables.push(new TableModel(props.columns, props.rows))
+            i = tables.length - 1
+        } else {
+            tableSlots[i] = slot
+            tables[i] = new TableModel(props.columns, props.rows)
+        }
     } else {
         tables[i].columns = props.columns
         tables[i].setRows(props.rows)
     }
+    useUnmount(() => {
+        const k = findSlot(tableSlots, slot)
+        if (k >= 0) { tableSlots[k] = -1 }
+    })
     const idx = i
     const onActivate = props.onActivate ?? noopRow
     const focused = useFocus((k: Key): boolean => {
@@ -608,7 +663,11 @@ export function Table(props: TableProps): string[] {
         }
         return true
     })
-    return tables[idx].view(props.width, props.height, focused)
+    const lines = tables[idx].view(props.width, props.height, focused)
+    const onHighlight = props.onHighlight ?? noopRow
+    const current = tables[idx].currentRow()
+    if (current.length > 0) { onHighlight(current) }
+    return lines
 }
 
 export interface TreeNode {
@@ -634,14 +693,24 @@ export function Tree(props: TreeProps): string[] {
     const slot = useSlot()
     let i = findSlot(treeSlots, slot)
     if (i < 0) {
-        treeSlots.push(slot)
         let m = new TreeModel()
         for (let n = 0; n < props.nodes.length; n++) {
             m.add(props.nodes[n].label, props.nodes[n].depth, props.nodes[n].expanded ?? false)
         }
-        trees.push(m)
-        i = trees.length - 1
+        i = findSlot(treeSlots, -1)
+        if (i < 0) {
+            treeSlots.push(slot)
+            trees.push(m)
+            i = trees.length - 1
+        } else {
+            treeSlots[i] = slot
+            trees[i] = m
+        }
     }
+    useUnmount(() => {
+        const k = findSlot(treeSlots, slot)
+        if (k >= 0) { treeSlots[k] = -1 }
+    })
     const idx = i
     const onActivate = props.onActivate ?? noopPath
     const focused = useFocus((k: Key): boolean => {
