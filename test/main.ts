@@ -165,10 +165,28 @@ function testExtras(): void {
     check("resetFocus vuelve al primero", joined() == "A")
 }
 
+// ── Los efectos corren después de pintar ────────────────────────────────
+function Loader(): string[] {
+    const [data, setData] = useState("")
+    useEffect(() => {
+        log.push("efecto")
+        setData("listo")
+    }, [])
+    return Text(data == "" ? "cargando" : data)
+}
+
+function testEffectOrder(): void {
+    log = []
+    const paint = (lines: string[]) => { log.push("pinta " + screen(lines).trim()) }
+    renderOnce(Loader, paint)
+    check("pinta, corre el efecto y vuelve a pintar", joined() == "pinta cargando,efecto,pinta listo")
+}
+
 testInstances()
 testWidgets()
 testContextAndStore()
 testTodo()
 testExtras()
+testEffectOrder()
 print(failures == 0 ? "TODO BIEN" : numberToString(failures) + " fallos")
 process.exit(failures == 0 ? 0 : 1)
