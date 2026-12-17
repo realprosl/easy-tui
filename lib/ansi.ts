@@ -188,6 +188,11 @@ export function sliceVisible(s: constRef<string>, start: number, end: number): s
 export function truncate(s: constRef<string>, width: number, ellipsis: string = "…"): string {
     if (width <= 0) { return "" }
     if (visibleWidth(s) <= width) { return s }
+    // Si lo que sobra son solo espacios de relleno, se cortan sin elipsis.
+    if (visibleWidth(stripAnsi(s).trimEnd()) <= width) {
+        const cut = sliceVisible(s, 0, width)
+        return s.includes("\x1b") ? cut + RESET : cut
+    }
     const ew = visibleWidth(ellipsis)
     if (ew >= width) { return sliceVisible(ellipsis, 0, width) }
     return sliceVisible(s, 0, width - ew) + RESET + ellipsis
