@@ -16,6 +16,7 @@ import { Key, parseKeys, isKey } from "../keys"
 
 // ── Ámbito actual ─────────────────────────────────────────────────────
 let scopePath = ""                // "" = raíz
+let keeping = false               // dentro de keepAlive: no se desmonta
 let hookCursor = 0
 let focusCursor = 0
 let childCursor = 0
@@ -69,7 +70,7 @@ function nextHook(kind: string): number {
     const slot = hookIndex.length
     hookIndex.push(-1)
     hookMap.set(id, slot)
-    if (scopePath != "") { scopedIds.push(id) }
+    if (scopePath != "" && !keeping) { scopedIds.push(id) }
     return slot
 }
 
@@ -127,6 +128,18 @@ function runScoped(segment: string, render: () => string[]): string[] {
  */
 export function component(key: string, render: () => string[]): string[] {
     return runScoped(numberToString(key.length) + ":" + key, render)
+}
+
+/**
+ * Como `component`, pero su estado se conserva aunque deje de pintarse (p. ej.
+ * la selección de una tabla en una pestaña oculta).
+ */
+export function keepAlive(key: string, render: () => string[]): string[] {
+    const before = keeping
+    keeping = true
+    const lines = runScoped(numberToString(key.length) + ":" + key, render)
+    keeping = before
+    return lines
 }
 
 /** Igual, identificado por su posición entre los hermanos sin key. */
@@ -359,6 +372,16 @@ export function useFocus(handler: (k: Key) => boolean): boolean {
     focusIds.push(id)
     if (focusedId == "") { return index == focusIndex }
     return id == focusedId
+}
+
+/**
+ * Devuelve el foco al primer elemento enfocable en el siguiente render. Útil
+ * al abrir o cerrar un diálogo o un buscador.
+ */
+export function resetFocus(): void {
+    focusedId = ""
+    focusIndex = 0
+    needsRender = true
 }
 
 /** Mientras algún componente la llame, la pantalla se repinta cada tick (spinners). */

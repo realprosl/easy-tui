@@ -1091,7 +1091,7 @@ Vistas con **estado propio** (selección, scroll y orden viven dentro):
 | Componente | Props |
 |---|---|
 | `List` | `items`, `width`, `height`, `details?`, `onSelect?(i)`, `onActivate?(i)` |
-| `Table` | `columns: TableColumn[]`, `rows`, `width`, `height`, `onActivate?(fila)` — `s`/`S` ordenan |
+| `Table` | `columns: TableColumn[]`, `rows`, `width`, `height`, `onActivate?(fila)`, `onHighlight?(fila)` — `s`/`S` ordenan |
 | `Tree` | `nodes: TreeNode[]` (`label`, `depth`, `expanded?`), `width`, `height`, `onActivate?(ruta)` |
 
 **Foco**: todo control entra en el ciclo de foco en orden de render. tab /
@@ -1133,6 +1133,7 @@ function Lista(): string[] {
 - `component(key, fn)`: el estado sigue a la `key` aunque cambie de posición, y
   el foco también.
 - `component(fn)`: identificado por su posición entre hermanos sin key.
+- `keepAlive(key, fn)`: igual, pero conserva el estado aunque deje de pintarse.
 - Cuando deja de renderizarse se desmonta: su estado se borra.
 - Se puede anidar. Fuera de `component` los hooks van por orden, como antes.
 
@@ -1151,6 +1152,7 @@ las líneas distintas, así que no hay render por componente.
 | `useWidth()` | Ancho del `withWidth(n, fn)` más cercano, o el del terminal. |
 | `useSlot()` | Número estable de la instancia, para estado de otros tipos en arrays propios. |
 | `useKey("q", fn)` | Atajo de teclado (mismo formato que `isKey`). |
+| `resetFocus()` | El foco vuelve al primer elemento enfocable. |
 | `useTerminalSize()` | `[columnas, filas]`. |
 
 ### Estado global: stores

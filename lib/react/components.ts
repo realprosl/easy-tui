@@ -627,6 +627,8 @@ export interface TableProps {
     height: number;
     /** Enter sobre una fila: recibe la fila (ya ordenada). */
     onActivate?: (row: string[]) => void;
+    /** Se llama en cada render con la fila resaltada (si hay filas). */
+    onHighlight?: (row: string[]) => void;
 }
 
 /** Tabla: ↑/↓ selecciona, s cambia la columna de orden, S invierte. */
@@ -661,7 +663,11 @@ export function Table(props: TableProps): string[] {
         }
         return true
     })
-    return tables[idx].view(props.width, props.height, focused)
+    const lines = tables[idx].view(props.width, props.height, focused)
+    const onHighlight = props.onHighlight ?? noopRow
+    const current = tables[idx].currentRow()
+    if (current.length > 0) { onHighlight(current) }
+    return lines
 }
 
 export interface TreeNode {

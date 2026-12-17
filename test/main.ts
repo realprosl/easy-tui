@@ -1,5 +1,5 @@
 // Pruebas de componentes, hooks y store sin terminal (renderOnce / sendInput).
-import { component, useState, useEffect, useUnmount, useContext, provide, renderOnce, sendInput, createStore, getState, updateState, resetState, subscribe, Text, Button, Column, List } from "easy-tui/react"
+import { component, keepAlive, resetFocus, Table, TableColumn, useState, useEffect, useUnmount, useContext, provide, renderOnce, sendInput, createStore, getState, updateState, resetState, subscribe, Text, Button, Column, List } from "easy-tui/react"
 import { stripAnsi } from "easy-tui/tui"
 import process from "estatic:process"
 import { App } from "../examples/todo/app"
@@ -126,9 +126,49 @@ function testTodo(): void {
     check("borra la fila y la confirmación no salta a otra", !s.includes("pan") && s.includes("leche") && !s.includes("¿Seguro?"))
 }
 
+// ── keepAlive, resetFocus y onHighlight ─────────────────────────────────
+let visible = true
+let highlighted = ""
+
+function Kept(): string[] {
+    const columns: TableColumn[] = [{ title: "Nombre" }]
+    const rows: string[][] = [["uno"], ["dos"]]
+    return Table({ columns: columns, rows: rows, width: 20, height: 5, onHighlight: (row: string[]) => { highlighted = row[0] } })
+}
+
+function KeptScreen(): string[] {
+    if (visible) { return keepAlive("table", () => Kept()) }
+    return Text("oculto")
+}
+
+function Two(): string[] {
+    return Column({}, Button({ label: "A", onPress: () => { log.push("A") } }), Button({ label: "B", onPress: () => { log.push("B") } }))
+}
+
+function testExtras(): void {
+    renderOnce(KeptScreen)
+    check("onHighlight al montar", highlighted == "uno")
+    sendInput(KeptScreen, "\x1b[B")
+    check("onHighlight al mover", highlighted == "dos")
+    visible = false
+    renderOnce(KeptScreen)
+    visible = true
+    highlighted = ""
+    renderOnce(KeptScreen)
+    check("keepAlive conserva la selección", highlighted == "dos")
+    renderOnce(Two)
+    sendInput(Two, "\t")
+    resetFocus()
+    renderOnce(Two)
+    log = []
+    sendInput(Two, "\r")
+    check("resetFocus vuelve al primero", joined() == "A")
+}
+
 testInstances()
 testWidgets()
 testContextAndStore()
 testTodo()
+testExtras()
 print(failures == 0 ? "TODO BIEN" : numberToString(failures) + " fallos")
 process.exit(failures == 0 ? 0 : 1)
