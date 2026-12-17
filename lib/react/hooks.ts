@@ -429,11 +429,14 @@ function settleFocus(): boolean {
     return lost
 }
 
+function noPaint(lines: string[]): void {}
+
 /**
- * Renderiza una vez (con desmontajes y efectos) y devuelve las líneas, sin
- * tocar el terminal. Lo usa `mount`; también sirve para probar componentes.
+ * Renderiza (con desmontajes y efectos) y devuelve las líneas, sin tocar el
+ * terminal. Sirve para probar componentes. `paint` recibe cada frame antes de
+ * ejecutar sus efectos, y también el último.
  */
-export function renderOnce(app: () => string[]): string[] {
+export function renderOnce(app: () => string[], paint: (lines: string[]) => void): string[] {
     let lines: string[] = []
     // Tope de repeticiones por si un efecto cambia el estado sin parar.
     for (let pass = 0; pass < 10; pass++) {
@@ -442,11 +445,23 @@ export function renderOnce(app: () => string[]): string[] {
         unmountUnseen()
         if (settleFocus()) { needsRender = true }
         const effects = pendingEffects.length
-        for (let i = 0; i < effects; i++) { pendingEffects[i]() }
-        pendingEffects = []
-        if (!needsRender) { break }
+        if (effects > 0) {
+            // Primero se ve el frame y después corre el efecto, para que una
+            // carga lenta deje en pantalla su "Cargando…".
+            paint(lines)
+            for (let i = 0; i < effects; i++) { pendingEffects[i]() }
+            pendingEffects = []
+        }
+        if (!needsRender) {
+            if (effects == 0) { paint(lines) }
+            break
+        }
     }
     return lines
+}
+
+export function renderOnce(app: () => string[]): string[] {
+    return renderOnce(app, noPaint)
 }
 
 function moveFocus(delta: number): void {
@@ -495,7 +510,7 @@ export function exit(): void {
  * Procesa la entrada del teclado (tal como llega de stdin) y vuelve a
  * renderizar. Cada tecla ve los handlers del estado que dejó la anterior.
  */
-export function sendInput(app: () => string[], chunk: string): string[] {
+export function sendInput(app: () => string[], chunk: string, paint: (lines: string[]) => void): string[] {
     const keys = parseKeys(chunk)
     let lines: string[] = []
     for (let i = 0; i < keys.length; i++) {
@@ -505,9 +520,13 @@ export function sendInput(app: () => string[], chunk: string): string[] {
             return lines
         }
         dispatch(k)
-        lines = renderOnce(app)
+        lines = renderOnce(app, paint)
     }
     return lines
+}
+
+export function sendInput(app: () => string[], chunk: string): string[] {
+    return sendInput(app, chunk, noPaint)
 }
 
 /**
@@ -517,13 +536,13 @@ export function sendInput(app: () => string[], chunk: string): string[] {
  */
 export function mount(app: () => string[]): void {
     enterScreen()
-    draw(renderOnce(app))
+    const paint = (lines: string[]) => { draw(lines) }
+    renderOnce(app, paint)
     lastW = termWidth()
     lastH = termHeight()
 
     process.stdin.on("data", (chunk: string) => {
-        const lines = sendInput(app, chunk)
-        if (lines.length > 0) { draw(lines) }
+        sendInput(app, chunk, paint)
     })
 
     setInterval(() => {
@@ -531,7 +550,7 @@ export function mount(app: () => string[]): void {
         if (resized || animating || needsRender) {
             lastW = termWidth()
             lastH = termHeight()
-            draw(renderOnce(app))
+            renderOnce(app, paint)
         }
     }, 80)
 }
