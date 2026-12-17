@@ -58,6 +58,7 @@ Widgets: `text`, `paragraph`, `heading`, `box`, `panel`, `divider`, `badge`,
 `Table`, `Tabs`, `Checkbox`, `Switch`, `RadioGroup`, `Slider`, `Select`,
 `TreeView`, `CommandPalette`, `FocusRing`; y el bucle de aplicación `run`.
 
+- **Componentes, hooks y stores** (`component`, `useState`, `useEffect`, `createStore`): sección 19 del tutorial y ejemplo [`examples/todo`](./examples/todo).
 - **Tutorial completo** (cada enum, tipo, función y clase): [`docs/TUTORIAL.md`](docs/TUTORIAL.md)
 - **Ejemplos** en [`examples/`](./examples): `counter` (componentes) y `hello` (primitivas).
 
@@ -71,6 +72,8 @@ cd examples/counter
 etsc build main.ts --config estatic.config.json --release
 ./build/counter
 ```
+
+Las pruebas se compilan igual desde `test/` (`./build/test`).
 
 Cada ejemplo enlaza la librería con el alias `"easy-tui": "../.."` de su
 `estatic.config.json`.

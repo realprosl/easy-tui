@@ -1109,29 +1109,96 @@ const columns: TableColumn[] = [{ title: "Nombre" }, { title: "Edad", align: "ri
 Table({ columns: columns, rows: rows, width: 40, height: 10 })
 ```
 
-**Hooks**:
+### Componentes con estado propio
+
+Un componente es una función que devuelve `string[]`. Con `component` recibe su
+propio ámbito de hooks:
+
+```ts
+function Fila(titulo: string): string[] {
+    const [abierta, setAbierta] = useState(false)
+    return Button({ label: abierta ? titulo + " ▾" : titulo, onPress: () => { setAbierta(!abierta) } })
+}
+
+function Lista(): string[] {
+    let filas: string[][] = []
+    for (let i = 0; i < tareas.length; i++) {
+        const t = tareas[i]
+        filas.push(component(t.id, () => Fila(t.titulo)))
+    }
+    return Column({}, ...filas)
+}
+```
+
+- `component(key, fn)`: el estado sigue a la `key` aunque cambie de posición, y
+  el foco también.
+- `component(fn)`: identificado por su posición entre hermanos sin key.
+- Cuando deja de renderizarse se desmonta: su estado se borra.
+- Se puede anidar. Fuera de `component` los hooks van por orden, como antes.
+
+La pantalla entera se vuelve a construir en cada cambio; `draw` solo reescribe
+las líneas distintas, así que no hay render por componente.
+
+### Hooks
 
 | Hook | Devuelve / hace |
 |---|---|
-| `useState(n)` | `[valor, setValor]` numérico; cambiarlo vuelve a renderizar. |
-| `useText(s)` | Igual, para texto. |
-| `useToggle(b)` | Igual, para booleanos. |
+| `useState(v)` | `[valor, setValor]` para `number`, `string`, `boolean`, `number[]` o `string[]`. |
+| `useText(s)`, `useToggle(b)` | Igual que `useState`; se mantienen por compatibilidad. |
+| `useEffect(fn, deps)` | Ejecuta `fn` tras pintar, al montar y cuando cambia `deps: string[]`. |
+| `useUnmount(fn)` | Ejecuta `fn` al desmontar el componente o al salir. |
+| `useContext(nombre, porDefecto)` | Valor del `provide(nombre, valor, fn)` más cercano (texto). |
+| `useWidth()` | Ancho del `withWidth(n, fn)` más cercano, o el del terminal. |
+| `useSlot()` | Número estable de la instancia, para estado de otros tipos en arrays propios. |
 | `useKey("q", fn)` | Atajo de teclado (mismo formato que `isKey`). |
 | `useTerminalSize()` | `[columnas, filas]`. |
 
+### Estado global: stores
+
+Al estilo Zustand: se declara una vez y cualquier componente lo usa sin props.
+
+```ts
+export interface AppState { usuario: string; visitas: number }
+const inicial: AppState = { usuario: "ana", visitas: 0 }
+export const app = createStore<AppState>(inicial)
+
+export function visitar(): void {
+    const s = getState(app)
+    const siguiente: AppState = { usuario: s.usuario, visitas: s.visitas + 1 }
+    setState(app, siguiente)
+}
+```
+
+| Función | Hace |
+|---|---|
+| `createStore<T>(inicial)` | Crea el store. |
+| `getState(store)` | Estado actual. |
+| `setState(store, s)` | Lo sustituye y repinta. |
+| `updateState(store, fn)` | `fn(actual)` devuelve el siguiente. |
+| `resetState(store)` | Vuelve al inicial. |
+| `subscribe(store, fn)` | Llama a `fn(estado)` tras cada cambio. |
+
+No hacen falta selectores, porque se repinta toda la pantalla. Son funciones y
+no métodos porque el dialecto no deja llamar desde otro fichero a un método que
+modifique un valor importado (E3006).
+
+### Probar sin terminal
+
+`renderOnce(App)` devuelve las líneas y `sendInput(App, "\r")` simula teclas.
+Ver `test/main.ts`.
+
 `mount(Componente)` arranca la aplicación a pantalla completa y `exit()` la
-termina. Teclas: ←/→ o tab mueven el foco entre todos los `Button` de la
-pantalla, enter o espacio llaman a su `onPress`, ctrl+c sale siempre.
+termina. Teclas: ←/→ o tab mueven el foco, enter o espacio pulsan, ctrl+c sale
+siempre.
 
-Reglas, como en React:
+Reglas:
 
-- Los hooks se identifican por su orden de llamada: no los llames dentro de un
-  `if` ni de un bucle de longitud variable.
-- Cada tecla vuelve a llamar al componente entero (`draw` solo reescribe las
-  líneas que cambian).
-- El estado vive en variables de nivel superior (el dialecto no deja que una
-  closure mute un local que sobreviva a la función), así que hay un solo
-  `mount` por programa.
+- Dentro de un mismo componente, no llames hooks dentro de un `if` ni de un
+  bucle de longitud variable; usa un `component` con key.
+- En un bucle, copia el elemento a un `const` antes de usarlo en la función.
+- Hay un solo `mount` por programa.
+
+Ejemplo completo: `examples/todo`.
 
 ---
 

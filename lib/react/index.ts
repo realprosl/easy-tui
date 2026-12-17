@@ -5,6 +5,7 @@
 // (Row, Column, Center). La API de clases sigue en "./tui/index".
 export * from "./hooks"
 export * from "./components"
+export * from "./store"
 export { Row, Column, Center, RowProps, ColumnProps, CenterProps } from "../layout"
 export { theme, setTheme, darkTheme, lightTheme, Theme, Variant } from "../theme"
 export { Color, BgColor } from "../types/colors"
