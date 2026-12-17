@@ -42,13 +42,14 @@ export function blank(width: number, height: number): string[] {
  * ancho.
  */
 export function vstack(blocks: constRef<string[][]>, gap: number = 0, align: Align = "left", width: number = -1): string[] {
-    // Cada línea se mide una sola vez. Se recorre con for…of: leer
-    // blocks[i][j] copiaría el bloque entero en cada vuelta.
+    // Cada línea se mide una sola vez. El bloque se toma por referencia: leer
+    // blocks[i][j] lo copiaría entero en cada vuelta.
     const widths: number[] = []
     let target = width
     if (width < 0) {
         target = 0
-        for (const block of blocks) {
+        for (let i = 0; i < blocks.length; i++) {
+            const block: constRef<string[]> = blocks[i]
             for (const line of block) {
                 const w = visibleWidth(line)
                 widths.push(w)
@@ -58,13 +59,12 @@ export function vstack(blocks: constRef<string[][]>, gap: number = 0, align: Ali
     }
     const spacer = " ".repeat(Math.max(0, target))
     const out: string[] = []
-    let first = true
     let n = 0
-    for (const block of blocks) {
-        if (!first) {
+    for (let i = 0; i < blocks.length; i++) {
+        if (i > 0) {
             for (let g = 0; g < gap; g++) { out.push(spacer) }
         }
-        first = false
+        const block: constRef<string[]> = blocks[i]
         for (const line of block) {
             if (width < 0) {
                 out.push(padTo(line, target - widths[n], align))
