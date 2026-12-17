@@ -106,8 +106,9 @@ export class Table {
             if (fixed > 0) { ws.push(fixed); continue }
             let w = visibleWidth(this.columns[c].title) + 2
             for (let r = 0; r < this.rows.length; r++) {
-                if (c < this.rows[r].length) {
-                    const cw = visibleWidth(this.rows[r][c])
+                const row: constRef<string[]> = this.rows[r]
+                if (c < row.length) {
+                    const cw = visibleWidth(row[c])
                     if (cw > w) { w = cw }
                 }
             }
