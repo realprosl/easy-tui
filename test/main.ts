@@ -1,6 +1,6 @@
 // Pruebas de componentes, hooks y store sin terminal (renderOnce / sendInput).
 import { component, keepAlive, resetFocus, Table, TableColumn, useState, useEffect, useUnmount, useContext, provide, renderOnce, sendInput, createStore, getState, updateState, resetState, subscribe, Text, Button, Column, List } from "easy-tui/react"
-import { stripAnsi } from "easy-tui/tui"
+import { stripAnsi, fitWidth } from "easy-tui/tui"
 import process from "estatic:process"
 import { App } from "../examples/todo/app"
 
@@ -182,7 +182,22 @@ function testEffectOrder(): void {
     check("pinta, corre el efecto y vuelve a pintar", joined() == "pinta cargando,efecto,pinta listo")
 }
 
+// ── Columnas y líneas que no caben ──────────────────────────────────────
+function testColumnWidth(): void {
+    // Una línea larga no debe poner «…» en las cortas al recortar después.
+    const loose = Column({}, Text("corta"), Text("una línea bastante larga"))
+    check("el relleno recortado no lleva elipsis", stripAnsi(fitWidth(loose[0], 10)) == "corta     ")
+    check("el texto recortado sí la lleva", stripAnsi(fitWidth(loose[1], 10)) == "una línea…")
+
+    const fixed = Column({ width: 10 }, Text("corta"), Text("una línea bastante larga"))
+    check("Column con width ajusta cada línea", screen(fixed) == "corta     \nuna línea…\n")
+    const right = Column({ width: 8, align: "right" }, Text("ab"))
+    check("Column con width respeta align", screen(right) == "      ab\n")
+    check("sin width iguala a la más ancha", screen(Column({}, Text("a"), Text("abc"))) == "a  \nabc\n")
+}
+
 testInstances()
+testColumnWidth()
 testWidgets()
 testContextAndStore()
 testTodo()

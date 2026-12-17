@@ -36,23 +36,56 @@ export function blank(width: number, height: number): string[] {
     return out
 }
 
-/** Apila bloques en vertical, con `gap` líneas vacías entre ellos. */
-export function vstack(blocks: constRef<string[][]>, gap: number = 0, align: Align = "left"): string[] {
-    let width = 0
-    for (let i = 0; i < blocks.length; i++) {
-        const w = blockWidth(blocks[i])
-        if (w > width) { width = w }
+/**
+ * Apila bloques en vertical, con `gap` líneas vacías entre ellos. Sin `width`
+ * se iguala todo a la línea más ancha; con `width`, cada línea se ajusta a ese
+ * ancho.
+ */
+export function vstack(blocks: constRef<string[][]>, gap: number = 0, align: Align = "left", width: number = -1): string[] {
+    // Cada línea se mide una sola vez. El bloque se toma por referencia: leer
+    // blocks[i][j] lo copiaría entero en cada vuelta.
+    const widths: number[] = []
+    let target = width
+    if (width < 0) {
+        target = 0
+        for (let i = 0; i < blocks.length; i++) {
+            const block: constRef<string[]> = blocks[i]
+            for (const line of block) {
+                const w = visibleWidth(line)
+                widths.push(w)
+                if (w > target) { target = w }
+            }
+        }
     }
-    const spacer = " ".repeat(width)
+    const spacer = " ".repeat(Math.max(0, target))
     const out: string[] = []
+    let n = 0
     for (let i = 0; i < blocks.length; i++) {
         if (i > 0) {
             for (let g = 0; g < gap; g++) { out.push(spacer) }
         }
-        const b = blocks[i]
-        for (let j = 0; j < b.length; j++) { out.push(fitWidth(b[j], width, align)) }
+        const block: constRef<string[]> = blocks[i]
+        for (const line of block) {
+            if (width < 0) {
+                out.push(padTo(line, target - widths[n], align))
+                n++
+            } else {
+                out.push(fitWidth(line, width, align))
+            }
+        }
     }
     return out
+}
+
+/** Añade `free` espacios a `s` según `align`. */
+function padTo(s: constRef<string>, free: number, align: Align): string {
+    if (free <= 0) { return s }
+    if (align == "right") { return " ".repeat(free) + s }
+    if (align == "center") {
+        const left = Math.floor(free / 2)
+        return " ".repeat(left) + s + " ".repeat(free - left)
+    }
+    return s + " ".repeat(free)
 }
 
 /** Rellena hasta `height` líneas un bloque cuyas líneas ya miden `width`. */
@@ -195,11 +228,13 @@ export interface ColumnProps {
     gap?: number;
     /** Alineación horizontal de los hijos (por defecto "left"). */
     align?: Align;
+    /** Ancho de la columna: cada línea se recorta o rellena hasta él. */
+    width?: number;
 }
 
 /** Apila los hijos en vertical, uno debajo de otro. */
 export function Column(props: ColumnProps, ...children: string[][]): string[] {
-    return vstack(children, props.gap ?? 0, props.align ?? "left")
+    return vstack(children, props.gap ?? 0, props.align ?? "left", props.width ?? -1)
 }
 
 export interface RowProps {
