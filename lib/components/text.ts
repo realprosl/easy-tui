@@ -42,7 +42,7 @@ export function Text(value: string, style: TextStyle = {}): View {
  * Texto reactivo: se suscribe a las señales que lea `value` y se actualiza solo,
  * sin volver a ejecutar el componente que lo contiene:
  *
- *   Text(() => "Total: " + numberToString(total.get()))
+ *   Text(() => `Total: ${total.get()}`)
  */
 export function Text(value: () => string, style: TextStyle = {}): View {
     return control("Text", () => textView(value(), styleCodes(style), (style.color ?? Color.DEFAULT) == Color.DEFAULT))
