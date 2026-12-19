@@ -1,98 +1,95 @@
 # easy-tui
 
-Librería para construir interfaces de terminal modernas, para el dialecto
-[Estatic](https://github.com/realprosl/estatic_ts). Todos los widgets se
-construyen sobre un único widget básico, `text()`. Hecho con cariño para la terminal ✨
-
-## Instalar
-
-```sh
-etsc install https://github.com/realprosl/easy-tui          # la última versión vX.Y.Z
-etsc install https://github.com/realprosl/easy-tui 0.1.0
-```
-
-No tiene dependencias nativas: solo el runtime de Estatic (`estatic:process`,
-`estatic:terminal`, `estatic:child_process`).
-
-## Usar
-
-Dos entradas que no se mezclan en un mismo import (comparten nombres):
-
-- `easy-tui/tui` — primitivas y API de clases (`text`, `box`, `vstack`, `Table`, `run`…).
-- `easy-tui/react` — componentes al estilo React (`useState`, `useKey`, `Box`, `Button`, `Column`, `mount`…).
+Interfaces de terminal para el dialecto
+[Estatic](https://github.com/realprosl/estatic_ts), con componentes y señales.
+Todo es un componente y las aplicaciones se hacen componiéndolos. Hecho con
+cariño para la terminal ✨
 
 ```ts
-import * as tui from "easy-tui/tui"
+import { View, useSignal, useKey, Center, Box, Row, Text, Button, mount, exit } from "easy-tui/tui"
 
-const caja = tui.box([tui.text("Hola mundo", { color: tui.Color.CYAN_400, bold: true })], { title: "easy-tui" })
-for (const linea of caja) print(linea)
-```
-
-```ts
-import { useState, useKey, useTerminalSize, Box, Text, Button, Column, Center, mount, exit } from "easy-tui/react"
-
-function Counter(): string[] {
-    const [count, setCount] = useState(0)
-    const [width, height] = useTerminalSize()
+function Counter(): View {
+    const count = useSignal(0)
     useKey("q", () => { exit() })
-    return Center({ width, height },
-        Box({ title: "Contador", focused: true, paddingX: 2, paddingY: 1 },
-            Column({ gap: 1, align: "center" },
-                Text(numberToString(count), { bold: true }),
-                Button({ label: "Incrementar", variant: "success", onPress: () => { setCount(count + 1) } })
-            )
-        )
-    )
+    return Center({},
+        Box({ title: "Contador", gap: 1, align: "center" },
+            Text(() => numberToString(count.get()), { bold: true }),
+            Row({ gap: 2 },
+                Button({ onPress: () => { count.set(count.peek() - 1) } }, Text("Menos")),
+                Button({ onPress: () => { count.set(count.peek() + 1) } }, Text("Más")))))
 }
 
 mount(Counter)
 ```
 
-Convención: componentes en mayúscula; primitivas (`text`, `box`, `vstack`…) en minúscula.
+Las props van primero y los hijos después. Una entrada, `easy-tui/tui`, lo exporta todo.
 
-Widgets: `text`, `paragraph`, `heading`, `box`, `panel`, `divider`, `badge`,
-`tag`, `pill`, `kbd`, `keyHints`, `avatar`, `button`, `ButtonGroup`,
-`progressBar`, `meter`, `gauge`, `Spinner`, `sparkline`, `barChart`,
-`columnChart`, `header`, `statusBar`, `breadcrumb`, `keyValue`, `scrollbar`,
-`alert`, `Toasts`, `modal`, `confirmDialog`, `TextInput`, `ListView`, `LogView`,
-`Table`, `Tabs`, `Checkbox`, `Switch`, `RadioGroup`, `Slider`, `Select`,
-`TreeView`, `CommandPalette`, `FocusRing`; y el bucle de aplicación `run`.
-
-- **Componentes, hooks y stores** (`component`, `useState`, `useEffect`, `createStore`): sección 19 del tutorial y ejemplo [`examples/todo`](./examples/todo).
-- **Tutorial completo** (cada enum, tipo, función y clase): [`docs/TUTORIAL.md`](docs/TUTORIAL.md)
-- **Ejemplos** en [`examples/`](./examples): `counter` (componentes) y `hello` (primitivas).
-
-Compila con `--release` las aplicaciones interactivas: a `-O0` cada frame tarda
-~100 veces más y se nota al teclear (ver "Rendimiento" en el tutorial).
-
-## Ejemplos
+## Instalar
 
 ```sh
-cd examples/counter
+etsc install https://github.com/realprosl/easy-tui          # la última versión vX.Y.Z
+etsc install https://github.com/realprosl/easy-tui X.Y.Z
+```
+
+Sin dependencias nativas: solo el runtime de Estatic.
+
+## Cómo se actualiza
+
+- `useState`, `useSignal` y los stores son señales: leerlas suscribe al
+  componente que las lee, y al cambiar solo se repite ese.
+- `Text(() => …)` se suscribe él solo: ni siquiera se repite su componente.
+- Cada vista guarda lo que pintó. Se rehacen la que cambia y sus contenedores, y
+  al terminal van solo las líneas distintas.
+
+Coste por tecla en una pantalla llena (tabla de 200 filas, lista y 10
+contadores), con `--release`, en la misma máquina:
+
+| | 0.5.0 | ahora |
+|---|---|---|
+| Teclear en un campo | 1240 µs | 60 µs |
+| Pulsar un botón | 1070 µs | 80 µs |
+| Mover la selección de una tabla | 1220 µs | 130 µs (270 con scroll) |
+
+Se repite con `bench/`.
+
+## Componentes
+
+| | |
+|---|---|
+| Texto | `Text` `Heading` `Muted` `Paragraph` `Lines` `Empty` |
+| Contenedores | `Column` `Row` `Box` `Panel` `Fit` `Center` `Screen` `Spread` `Surface` `Layers` `Divider` `VDivider` |
+| Controles | `Button` `Checkbox` `Switch` `Slider` `RadioGroup` `Select` `TextInput` `Tabs` |
+| Datos | `List` `Table` `Tree` `LogView` `KeyValue` `BarChart` `ColumnChart` `Sparkline` |
+| Estado | `ProgressBar` `Meter` `Gauge` `Spinner` `Badge` `Tag` `Pill` `Avatar` `Kbd` `KeyHints` `Dots` `Scrollbar` |
+| Marco | `Header` `StatusBar` `Breadcrumb` |
+| Diálogos | `Modal` `ConfirmDialog` `CommandPalette` `Alert` `Toasts` |
+
+Props, hooks, stores y cómo hacer componentes propios: [`docs/TUTORIAL.md`](docs/TUTORIAL.md).
+Para pasar desde 0.5.0: [`docs/MIGRAR.md`](docs/MIGRAR.md).
+
+## Ejemplos y pruebas
+
+```sh
+cd examples/counter      # o examples/todo, examples/hello, test, bench
 etsc build main.ts --config estatic.config.json --release
 ./build/counter
 ```
 
-Las pruebas se compilan igual desde `test/` (`./build/test`).
-
-Cada ejemplo enlaza la librería con el alias `"easy-tui": "../.."` de su
-`estatic.config.json`.
+Compila con `--release` las aplicaciones interactivas: a `-O0` todo va mucho más lento.
 
 ## Estructura
 
 ```
-tui.ts, react.ts       entradas públicas
-lib/                   implementación (widgets/, react/, types/, ansi, layout, app…)
-examples/<nombre>/     ejemplos compilables
-types/                 declaraciones del dialecto para el editor (etsc update-types .)
+tui.ts            entrada pública
+lib/core/         motor: señales, stores, árbol de vistas, componentes y hooks, terminal
+lib/components/   los componentes, un fichero por familia
+lib/              ansi, colores, teclado y tema
+examples/  test/  bench/
+types/            declaraciones del dialecto para el editor (etsc update-types .)
 ```
 
 ## Publicar una versión
 
 Cada PR fusionada en `main` publica sola una versión nueva
 (`.github/workflows/auto-version.yml`): etiqueta anotada `vX.(Y+1).0` sobre el
-commit de fusión, igual que en estatic_ts. A mano:
-
-```sh
-git tag v0.1.0 && git push --tags
-```
+commit de fusión, igual que en estatic_ts.

@@ -1,24 +1,19 @@
-import { useState, useKey, useTerminalSize, Box, Text, Button, Row, Column, Center, mount, exit, theme } from "easy-tui/react"
+import { View, useSignal, useKey, Box, Text, Muted, Button, Row, Center, mount, exit, theme } from "easy-tui/tui"
 
-function Counter(): string[] {
-    const [count, setCount] = useState(0)
-    const [width, height] = useTerminalSize()
+function Counter(): View {
+    const count = useSignal(0)
 
     useKey("q", () => { exit() })
-    useKey("r", () => { setCount(0) })
+    useKey("r", () => { count.set(0) })
 
-    return Center({ width, height },
-        Box({ title: "Contador", focused: true, paddingX: 2, paddingY: 1 },
-            Column({ gap: 1, align: "center" },
-                Text(numberToString(count), { color: theme().primary, bold: true }),
-                Row({ gap: 2 },
-                    Button({ label: "Decrementar", variant: "danger", onPress: () => { setCount(count - 1) } }),
-                    Button({ label: "Incrementar", variant: "success", onPress: () => { setCount(count + 1) } })
-                ),
-                Text("←/→ mover · enter pulsar · r reiniciar · q salir", { color: theme().subtle })
-            )
-        )
-    )
+    return Center({},
+        Box({ title: "Contador", focused: true, paddingX: 2, paddingY: 1, gap: 1, align: "center" },
+            // Solo se repite este texto al cambiar `count`, no el componente.
+            Text(() => numberToString(count.get()), { color: theme().primary, bold: true }),
+            Row({ gap: 2 },
+                Button({ variant: "danger", onPress: () => { count.set(count.peek() - 1) } }, Text("Decrementar")),
+                Button({ variant: "success", onPress: () => { count.set(count.peek() + 1) } }, Text("Incrementar"))),
+            Muted("←/→ mover · enter pulsar · r reiniciar · q salir")))
 }
 
 mount(Counter)
