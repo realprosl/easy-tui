@@ -13,5 +13,5 @@
       "easy-tui/*": ["./*"]
     }
   },
-  "include": ["*.ts", "lib/**/*", "examples/**/*.ts", "types/**/*"]
+  "include": ["*.ts", "lib/**/*", "examples/**/*.ts", "test/**/*.ts", "bench/**/*.ts", "types/**/*"]
 }

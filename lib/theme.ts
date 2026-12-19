@@ -1,5 +1,5 @@
-// Tema semántico: los widgets piden "primary", "muted"... y no colores fijos.
-import { Color, BgColor } from "./types/colors"
+// Tema semántico: los componentes piden "primary", "muted"... y no colores fijos.
+import { Color, BgColor } from "./colors"
 
 export interface Theme {
     name: string;
@@ -70,13 +70,22 @@ export const lightTheme: Theme = {
     trackBg: BgColor.SLATE_200
 }
 
-let current: Theme = darkTheme
+@cppgen function native(text: string): string { return text }
+
+// El dialecto solo crea rc<T> con `new`, y Theme es una interfaz.
+function shareTheme(t: Theme): rc<Theme> {
+    native("return std::make_shared<std::decay_t<decltype(t)>>(t);")
+    return shareTheme(t)
+}
+
+// Compartido: son veinte cadenas, y los componentes lo piden sin parar.
+let current: rc<Theme> = shareTheme(darkTheme)
 
 /** Tema activo. */
-export function theme(): Theme { return current }
+export function theme(): rc<Theme> { return current }
 
-/** Cambia el tema activo para todos los widgets. */
-export function setTheme(t: Theme): void { current = t }
+/** Cambia el tema sin repintar; las aplicaciones usan `setTheme`. */
+export function replaceTheme(t: Theme): void { current = shareTheme(t) }
 
 /** Variantes semánticas que aceptan badges, botones, alertas... */
 export type Variant = "primary" | "success" | "warning" | "danger" | "info" | "neutral"
