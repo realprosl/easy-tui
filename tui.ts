@@ -14,7 +14,7 @@
 export { View, host, painted } from "./lib/core/view"
 export { Signal, Computed, signal, computed, effect, untracked } from "./lib/core/signal"
 export { Store, createStore } from "./lib/core/store"
-export { component, keepAlive, provide, useState, useSignal, useComputed, useStore, useRef, useEffect, useUnmount, useContext, useKey, useFocus, useAnimation, resetFocus } from "./lib/core/component"
+export { component, keepAlive, provide, useState, useSignal, useComputed, useStore, useRef, useEffect, useUnmount, useContext, useKey, usePaste, useFocus, useAnimation, resetFocus } from "./lib/core/component"
 export { useTerminalSize } from "./lib/core/screen"
 export { mount, exit, setTheme, render, sendInput, flush } from "./lib/core/app"
 

@@ -39,6 +39,7 @@ export class Instance {
     focusHandlers: ((k: Key) => boolean)[] = []
     keyNames: string[] = []
     keyHandlers: (() => void)[] = []
+    pasteHandlers: ((text: string) => boolean)[] = []
     animated: boolean = false
     // Contexto que había al crearla: hace falta al repetirla sola.
     contextNames: string[] = []
@@ -59,6 +60,7 @@ export class Instance {
 let never = false
 let keptHandlers: ((k: Key) => boolean)[] = []
 let keptRenders: (() => View)[] = []
+let keptPastes: ((text: string) => boolean)[] = []
 
 let nextId = 0
 let nextSlot = 0
@@ -133,6 +135,7 @@ function run(target: rc<Instance>): void {
     inst.focusHandlers = []
     inst.keyNames = []
     inst.keyHandlers = []
+    inst.pasteHandlers = []
     inst.animated = false
     inst.previous = inst.kids
     inst.kids = []
@@ -412,6 +415,17 @@ export function useKey(key: string, handler: () => void): void {
 }
 
 /**
+ * Recibe lo que se pega antes que el control con foco, con sus saltos de línea.
+ * Devuelve true si se queda con ello; si no, sigue su camino. Como en useKey,
+ * los de fuera van antes que los de dentro.
+ */
+export function usePaste(handler: (text: string) => boolean): void {
+    let inst: rc<Instance> = current()
+    if (never) { keptPastes.push(handler) }
+    inst.pasteHandlers.push(handler)
+}
+
+/**
  * Hace enfocable el componente. `handler` recibe las teclas cuando tiene el
  * foco y devuelve true si las consumió. Devuelve si tiene el foco ahora.
  */
@@ -453,7 +467,7 @@ function collectInstance(inst: rc<Instance>, active: boolean): void {
         focusIds.push(inst.id)
         focusSlots.push(i)
     }
-    if (inst.keyNames.length > 0) { keyIds.push(inst.id) }
+    if (inst.keyNames.length > 0 || inst.pasteHandlers.length > 0) { keyIds.push(inst.id) }
 }
 
 // Recorre lo que se ve, en el orden en que se ve: quién puede tener el foco,
@@ -547,14 +561,28 @@ function runShortcut(inst: rc<Instance>, k: Key): boolean {
     return false
 }
 
+function runPaste(inst: rc<Instance>, text: string): boolean {
+    for (let i = 0; i < inst.pasteHandlers.length; i++) {
+        const handler = inst.pasteHandlers[i]
+        if (handler(text)) { return true }
+    }
+    return false
+}
+
 /**
- * Reparte una tecla. Prioridad: tab mueve el foco; después el elemento
+ * Reparte una tecla. Lo pegado pasa antes por usePaste. Prioridad: tab mueve el foco; después el elemento
  * enfocado; después los atajos de useKey; y por último las flechas mueven el foco.
  */
 export function dispatchKey(k: Key): void {
     if (k.name == "tab") {
         moveFocus(k.shift ? -1 : 1)
         return
+    }
+    if (k.name == "paste") {
+        for (let i = 0; i < keyIds.length; i++) {
+            const found = instances.get(keyIds[i])
+            if (found !== undefined && runPaste(found, k.ch)) { return }
+        }
     }
     if (focusIndex < focusIds.length) {
         const found = instances.get(focusIds[focusIndex])

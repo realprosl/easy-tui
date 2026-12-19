@@ -166,6 +166,17 @@ Los controles entran en el foco en el orden en que se ven. Una tecla va a:
 3. Los atajos de `useKey("ctrl+s", fn)`, los de fuera antes que los de dentro.
 4. Las flechas mueven el foco.
 
+Lo que se pega llega entero, no tecla a tecla: un `TextInput` lo mete en una línea,
+y un componente puede quedárselo antes con `usePaste`:
+
+```ts
+usePaste((texto: string): boolean => {
+    if (!texto.includes("\n")) { return false }   // que lo reciba el campo
+    lineas.set([...lineas.peek(), ...texto.split("\n")])
+    return true
+})
+```
+
 `resetFocus()` lo lleva al primero. Nombres de tecla: un carácter, `enter`,
 `escape`, `space`, `backspace`, `delete`, `up`, `down`, `left`, `right`, `home`,
 `end`, `pageup`, `pagedown`, `insert`, `f1`…`f12`, con `ctrl+`, `alt+` o `shift+`
@@ -251,7 +262,7 @@ cualquier sitio.
 | `Slider({ label, width, value?, bind?, onChange?, min?, max?, step? })` | |
 | `RadioGroup({ options, selected?, bind?, onChange? })` | |
 | `Select({ label, options, width, selected?, bind?, onChange?, maxVisible? })` | |
-| `TextInput({ width, value?, bind?, onChange?, onSubmit?, placeholder?, label?, mask?, maxLength? })` | Con `label`, en una caja. ctrl+a/e/u/k/w. |
+| `TextInput({ width, value?, bind?, onChange?, onSubmit?, placeholder?, label?, mask?, maxLength? })` | Con `label`, en una caja. ctrl+a/e/u/k/w. Lo pegado entra en una línea. |
 | `Tabs({ labels, active, width, onChange? })` | Sin `onChange` solo se dibuja. |
 
 **Datos.** Selección, scroll y orden los llevan ellos.

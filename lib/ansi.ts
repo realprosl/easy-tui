@@ -13,6 +13,9 @@ export const HIDE_CURSOR = "\x1b[?25l"
 export const SHOW_CURSOR = "\x1b[?25h"
 export const ALT_SCREEN_ON = "\x1b[?1049h"
 export const ALT_SCREEN_OFF = "\x1b[?1049l"
+// Con el pegado entre marcas se distingue de lo tecleado.
+export const PASTE_ON = "\x1b[?2004h"
+export const PASTE_OFF = "\x1b[?2004l"
 export const HOME = "\x1b[H"
 
 /** Mueve el cursor a (fila, columna), ambas desde 1. */

@@ -50,6 +50,28 @@ function wordAfter(s: constRef<string>, i: number): number {
     return j
 }
 
+// Lo pegado, en una línea: los saltos y tabuladores pasan a espacios y lo demás
+// que no se ve se quita.
+function oneLine(text: string): string {
+    const value = text.trimEnd()
+    let out = ""
+    let from = 0
+    for (let i = 0; i < value.length; i++) {
+        const c = value.charCodeAt(i)
+        if (c >= 32 && c != 127) { continue }
+        out = out + value.slice(from, i) + (c == 10 || c == 9 ? " " : "")
+        from = i + 1
+    }
+    return out + value.slice(from)
+}
+
+// Los primeros `count` caracteres.
+function firstChars(s: string, count: number): string {
+    let end = 0
+    for (let n = 0; n < count && end < s.length; n++) { end = nextChar(s, end) }
+    return s.slice(0, end)
+}
+
 // Texto y cursor (en bytes, siempre al inicio de un carácter).
 class Edit {
     value: string
@@ -84,6 +106,11 @@ class Edit {
             if (maxLength == 0 || charCount(v) < maxLength) { this.replace(at, at, k.ch) }
             return true
         }
+        if (k.name == "paste") {
+            const text = oneLine(k.ch)
+            this.replace(at, at, maxLength == 0 ? text : firstChars(text, Math.max(0, maxLength - charCount(v))))
+            return true
+        }
         if (k.name == "backspace") { this.replace(prevChar(v, at), at, ""); return true }
         if (k.name == "delete") { this.replace(at, at < v.length ? nextChar(v, at) : at, ""); return true }
         if (k.name == "left") { this.cursor = prevChar(v, at); return true }
@@ -113,7 +140,8 @@ export interface TextInputProps {
     maxLength?: number;
 }
 
-/** Campo de texto con cursor y atajos de edición (ctrl+a/e/u/k/w). */
+/** Campo de texto con cursor y atajos de edición (ctrl+a/e/u/k/w). Lo que se
+ *  pega entra en una línea; para tratarlo de otra forma, `usePaste`. */
 export function TextInput(props: TextInputProps): View {
     const label = props.label ?? ""
     const width = label == "" ? props.width : props.width - 4

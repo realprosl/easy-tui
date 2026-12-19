@@ -2,7 +2,7 @@
 // (solo se escriben las líneas que cambian).
 import child_process from "estatic:child_process"
 import terminal from "estatic:terminal"
-import { ALT_SCREEN_ON, ALT_SCREEN_OFF, HIDE_CURSOR, SHOW_CURSOR, CLEAR_SCREEN, HOME, RESET, moveTo, fitWidth } from "../ansi"
+import { ALT_SCREEN_ON, ALT_SCREEN_OFF, PASTE_ON, PASTE_OFF, HIDE_CURSOR, SHOW_CURSOR, CLEAR_SCREEN, HOME, RESET, moveTo, fitWidth } from "../ansi"
 import { Signal, signal } from "./signal"
 import { View, painted } from "./view"
 
@@ -51,7 +51,7 @@ export function enterScreen(): void {
     const saved = child_process.execSync("stty -g < /dev/tty")
     savedStty = saved.isOk() ? saved.value().trim() : ""
     child_process.execSync("stty raw -echo < /dev/tty")
-    terminal.write(ALT_SCREEN_ON + HIDE_CURSOR + CLEAR_SCREEN + HOME)
+    terminal.write(ALT_SCREEN_ON + PASTE_ON + HIDE_CURSOR + CLEAR_SCREEN + HOME)
     terminal.flush()
     previous = []
     active = true
@@ -61,7 +61,7 @@ export function enterScreen(): void {
 export function leaveScreen(): void {
     if (!active) { return }
     active = false
-    terminal.write(RESET + SHOW_CURSOR + ALT_SCREEN_OFF)
+    terminal.write(RESET + PASTE_OFF + SHOW_CURSOR + ALT_SCREEN_OFF)
     terminal.flush()
     if (savedStty != "") {
         child_process.execSync("stty " + savedStty + " < /dev/tty")
