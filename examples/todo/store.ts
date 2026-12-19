@@ -10,7 +10,7 @@ export const app = createStore<AppState>(initial)
 
 export function addTask(title: string): void {
     app.update((s: AppState): AppState => {
-        const task: Task = { id: numberToString(s.next), title: title, done: false }
+        const task: Task = { id: `${s.next}`, title: title, done: false }
         return { tasks: [...s.tasks, task], next: s.next + 1 }
     })
 }

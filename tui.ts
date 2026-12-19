@@ -5,7 +5,7 @@
 //   function App(): View {
 //       const [n, setN] = useState(0)
 //       return Column({},
-//           Text("Pulsado " + numberToString(n) + " veces"),
+//           Text(`Pulsado ${n} veces`),
 //           Button({ onPress: () => { setN(n + 1) } }, Text("Pulsa")))
 //   }
 //   mount(App)

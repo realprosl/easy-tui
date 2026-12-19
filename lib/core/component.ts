@@ -282,7 +282,7 @@ function persist<C>(fresh: rc<C>): rc<C> {
 
 /**
  * Señal propia del componente. Leerla con `get()` suscribe a quien la lee, que
- * puede ser solo un trozo: `Text(() => "n = " + n.get())` se actualiza sin
+ * puede ser solo un trozo: Text(() => `n = ${n.get()}`) se actualiza sin
  * volver a ejecutar el componente.
  */
 export function useSignal<T>(initial: T): Signal<T> {

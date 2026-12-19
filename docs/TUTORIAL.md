@@ -23,7 +23,7 @@ props primero, los hijos después.
 import { View, Box, Column, Row, Text, Button, mount } from "easy-tui/tui"
 
 function Saludo(nombre: string): View {
-    return Text("Hola, " + nombre, { bold: true })
+    return Text(`Hola, ${nombre}`, { bold: true })
 }
 
 function App(): View {
@@ -49,13 +49,13 @@ Una señal es un valor que sabe quién lo lee.
 ```ts
 function Contador(): View {
     const [n, setN] = useState(0)          // al estilo React
-    return Button({ onPress: () => { setN(n + 1) } }, Text(numberToString(n)))
+    return Button({ onPress: () => { setN(n + 1) } }, Text(`${n}`))
 }
 
 function Contador2(): View {
     const n = useSignal(0)                 // la señal directamente
     return Button({ onPress: () => { n.set(n.peek() + 1) } },
-        Text(() => numberToString(n.get())))
+        Text(() => `${n.get()}`))
 }
 ```
 
@@ -94,20 +94,43 @@ TextInput({ bind: nombre, width: 30 })
 ## 3. Listas y partes que aparecen
 
 `component(key, fn)` da a una parte su propio estado y hace que se repita sola.
-Sin key se identifica por su posición.
+Sin key se identifica por su posición. Se puede poner en dos sitios.
+
+**Dentro de la definición**, lo normal en un componente con estado. Se escribe una
+vez y quien lo usa solo escribe `Producto(p)`:
 
 ```ts
+function Producto(nombre: string): View {
+    return component(nombre, () => {
+        const [cantidad, setCantidad] = useState(1)
+        return Row({ gap: 2 },
+            Button({ onPress: () => { setCantidad(cantidad + 1) } }, Text("+1")),
+            Text(`${nombre} x${cantidad}`))
+    })
+}
+
 function Lista(): View {
-    return Column({}, ...tareas.get().map((t: Tarea): View =>
-        component(t.id, () => Fila(t))))
+    return Column({}, ...compra.get().map((p: string): View => Producto(p)))
 }
 ```
+
+**Al usarlo**, para que se repita sola una parte que no tiene estado, o para
+elegir la key desde fuera:
+
+```ts
+Column({},
+    component(Resumen),                       // sin argumentos, la función tal cual
+    component("ana", () => Ficha("ana")))
+```
+
+Hace falta porque `Producto("Pan")` es una llamada normal: sin `component`, sus
+hooks se guardarían en el componente que lo llama, por orden, y al quitar una fila
+las siguientes heredarían su estado. `mount` ya envuelve la raíz.
 
 - El estado y el foco siguen a la key aunque cambie el orden. Usa un id, no la posición.
 - Lo que deja de mostrarse se desmonta y pierde su estado.
 - `keepAlive(key, fn)` lo conserva mientras viva su padre: pestañas ocultas.
-- Los componentes de la librería (`Button`, `Table`…) ya son componentes: no hay
-  que envolverlos. Los tuyos, solo si tienen estado o quieres que se repitan solos.
+- Los de la librería (`Button`, `Table`…) ya lo llevan dentro: no hay que envolverlos.
 
 No llames a hooks dentro de un `if` ni de un bucle: usa un `component`.
 
@@ -126,7 +149,7 @@ export function visitar(): void {
 
 function Visitas(): View {
     const n = useStore(app, (s: Estado): number => s.visitas)
-    return Text(numberToString(n))
+    return Text(`${n} visitas`)
 }
 ```
 

@@ -13,7 +13,7 @@ function Counter(): View {
     useKey("q", () => { exit() })
     return Center({},
         Box({ title: "Contador", gap: 1, align: "center" },
-            Text(() => numberToString(count.get()), { bold: true }),
+            Text(() => `${count.get()}`, { bold: true }),
             Row({ gap: 2 },
                 Button({ onPress: () => { count.set(count.peek() - 1) } }, Text("Menos")),
                 Button({ onPress: () => { count.set(count.peek() + 1) } }, Text("Más")))))
