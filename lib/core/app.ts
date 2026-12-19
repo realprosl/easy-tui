@@ -1,6 +1,6 @@
 // Arranque: montar un componente en el terminal, o en memoria para probarlo.
 import process from "estatic:process"
-import { parseKeys, isKey } from "../keys"
+import { readKeys, isKey } from "../keys"
 import { Theme, replaceTheme } from "../theme"
 import { callVoid } from "./call"
 import { noop, onWake, runEffects } from "./signal"
@@ -61,7 +61,7 @@ export function exit(code: number = 0): void {
 
 // Cada tecla ve los handlers del estado que dejó la anterior.
 function handleInput(chunk: string): void {
-    const keys = parseKeys(chunk)
+    const keys = readKeys(chunk)
     for (let i = 0; i < keys.length; i++) {
         if (isKey(keys[i], "ctrl+c")) {
             exit()

@@ -1,5 +1,5 @@
 // Todos los componentes: lo que pintan y cómo responden a las teclas.
-import { View, signal, render, sendInput, flush, toast, stripAnsi, fitWidth, split, Text, Heading, Muted, Paragraph, Empty, Lines, Column, Row, Fit, Center, Screen, Spread, Surface, Box, Panel, Divider, VDivider, Layers, Button, Badge, Tag, Pill, Kbd, Avatar, KeyHints, ProgressBar, Meter, Gauge, Spinner, Sparkline, BarChart, BarItem, ColumnChart, Header, StatusBar, Breadcrumb, KeyValue, Tabs, Scrollbar, Dots, Alert, ConfirmDialog, Toasts, Checkbox, Switch, Slider, RadioGroup, Select, TextInput, List, LogView, Table, TableColumn, Tree, TreeNode, CommandPalette, theme } from "easy-tui/tui"
+import { View, signal, usePaste, render, sendInput, flush, toast, stripAnsi, fitWidth, split, Text, Heading, Muted, Paragraph, Empty, Lines, Column, Row, Fit, Center, Screen, Spread, Surface, Box, Panel, Divider, VDivider, Layers, Button, Badge, Tag, Pill, Kbd, Avatar, KeyHints, ProgressBar, Meter, Gauge, Spinner, Sparkline, BarChart, BarItem, ColumnChart, Header, StatusBar, Breadcrumb, KeyValue, Tabs, Scrollbar, Dots, Alert, ConfirmDialog, Toasts, Checkbox, Switch, Slider, RadioGroup, Select, TextInput, List, LogView, Table, TableColumn, Tree, TreeNode, CommandPalette, theme } from "easy-tui/tui"
 import { check, same, plain, log, logged } from "./check"
 
 function show(view: () => View): string { return plain(render(view)) }
@@ -79,6 +79,15 @@ function testFields(): void {
     same("Tabs con onChange", logged(), "1,2,2")
 }
 
+function Catcher(): View {
+    usePaste((text: string): boolean => {
+        if (!text.startsWith("mío")) { return false }
+        log(text.replaceAll("\n", "|"))
+        return true
+    })
+    return TextInput({ bind: name, width: 20 })
+}
+
 function testInput(): void {
     logged()
     render(() => TextInput({ bind: name, width: 10, placeholder: "nombre", onSubmit: (v: string) => { log(v) } }))
@@ -102,6 +111,29 @@ function testInput(): void {
     render(() => TextInput({ bind: name, width: 8, maxLength: 3 }))
     sendInput("cd")
     check("TextInput respeta maxLength", name.get() == "abc")
+
+    const paste = (text: string): string => "\x1b[200~" + text + "\x1b[201~"
+    name.set("ab")
+    render(() => TextInput({ bind: name, width: 20, onSubmit: (v: string) => { log(v) } }))
+    sendInput("\x1b[D" + paste("uno\r\ndos\ttres\n"))
+    check("pegar varias líneas no envía", name.get() == "auno dos tresb" && logged() == "")
+    sendInput("\x1b[20")
+    sendInput("0~ñ")
+    sendInput("u\r")
+    check("un pegado a trozos espera a estar entero", name.get() == "auno dos tresb")
+    sendInput("\x1b[201~!")
+    check("y entra de una vez, sin perder lo que se teclea después", name.get() == "auno dos tresñu!b" && logged() == "")
+    sendInput("\x1b[20~z")
+    check("otras secuencias parecidas siguen siendo teclas", name.get() == "auno dos tresñu!zb")
+    render(() => TextInput({ bind: name, width: 20, maxLength: 4 }))
+    name.set("abc")
+    flush()
+    sendInput(paste("ñoño"))
+    check("pegar respeta maxLength", name.get() == "abcñ")
+    name.set("")
+    render(() => Catcher())
+    sendInput(paste("mío\nsí") + paste("otro"))
+    check("usePaste va antes que el control con foco", logged() == "mío|sí" && name.get() == "otro")
 }
 
 function testViews(): void {
